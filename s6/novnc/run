@@ -1,0 +1,6 @@
+#!/bin/sh
+L="${NOVNC_LISTEN:-0.0.0.0}"
+P="${NOVNC_PORT:-6080}"
+T="${VNC_PORT:-5901}"
+websockify --web=/usr/share/novnc "$L:$P" "localhost:$T" 2>&1 \
+  | s6-log -b n20 s1048576 /var/log/s6/novnc

@@ -1,0 +1,51 @@
+name: kali-lab
+
+services:
+  kali:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        KALI_MIRROR: http://http.kali.org/kali
+    image: kalilab:latest
+    platform: linux/amd64
+    container_name: kali-lab
+    ports:
+      - "20261:22"            # SSH：用户 kali / 密码 kali
+      - "20262:5901"          # 直连 VNC（可选）
+      - "20263:80"            # Caddy 统一入口；noVNC 走 /vnc/，不单独暴露 6080
+    environment:
+      VNC_PASSWORD: kali
+      VNC_RESOLUTION: 1920x1080
+      VNC_DEPTH: "24"
+      NOVNC_PORT: "6080"
+      LANG: en_US.UTF-8
+      TZ: Asia/Shanghai
+    volumes:
+      - ./workspace:/workspace
+      - ./s6:/etc/s6-overlay/s6-rc.d
+      - ./s6-user:/etc/s6-overlay/user-bundles.d/user
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./conf.d:/etc/caddy/conf.d
+      - msfdb:/var/lib/postgresql
+    shm_size: 2gb
+    # GPU：等价于 docker run --gpus all。
+    # capabilities 字段必填，否则 compose 部署报错；count 与 device_ids 互斥。
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "exec 3<>/dev/tcp/127.0.0.1/80 && exec 4<>/dev/tcp/127.0.0.1/22"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+volumes:
+  msfdb:

@@ -1,0 +1,12 @@
+# 构建/运行状态（日志、pid、产物 digest）
+.lab/
+
+# 容器内挂载的工作目录
+workspace/
+
+# 导出的镜像归档
+*.tar
+
+# 杂项
+.DS_Store
+*.swp

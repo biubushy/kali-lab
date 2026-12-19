@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!xstartup
+!Caddyfile
+!conf.d
+!s6
+!s6-user

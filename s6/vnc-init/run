@@ -1,0 +1,6 @@
+#!/bin/sh
+# 一次性：准备 VNC 口令与日志目录。xvnc 依赖它。
+set -eu
+mkdir -p "$HOME/.vnc" /var/log/s6
+printf '%s' "${VNC_PASSWORD:-kali}" | vncpasswd -f > "$HOME/.vnc/passwd"
+chmod 600 "$HOME/.vnc/passwd"

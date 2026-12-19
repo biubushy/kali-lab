@@ -1,0 +1,7 @@
+#!/bin/sh
+export HOME=/root
+for _ in $(seq 1 60); do
+  [ -S /tmp/.X11-unix/X1 ] && break
+  sleep 0.5
+done
+exec /etc/X11/xstartup

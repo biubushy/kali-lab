@@ -1,0 +1,48 @@
+#!/bin/sh
+# ============================================================================
+#  TigerVNC 会话启动脚本：XFCE4 + fcitx5 中文输入法
+#  由 vncserver 在 Xvnc 起来后执行。
+# ============================================================================
+
+# --- 会话环境 ---------------------------------------------------------------
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+export XDG_SESSION_TYPE=x11
+export XDG_CURRENT_DESKTOP=XFCE
+export DESKTOP=xfce
+
+# --- fcitx5 输入法 ----------------------------------------------------------
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+export SDL_IM_MODULE=fcitx
+export GLFW_IM_MODULE=ibus
+
+# 让 fcitx5 读到"默认拼音"配置，避免首次启动弹向导
+mkdir -p "$HOME/.config/fcitx5/conf"
+if [ ! -f "$HOME/.config/fcitx5/profile" ]; then
+  cat > "$HOME/.config/fcitx5/profile" <<'EOF'
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=pinyin
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=pinyin
+Layout=
+
+[GroupOrder]
+0=Default
+EOF
+fi
+
+# --- 后台服务 ---------------------------------------------------------------
+dbus-launch --exit-with-session true >/dev/null 2>&1 &
+fcitx5 -d --replace >/dev/null 2>&1 &
+
+# --- 桌面会话 ---------------------------------------------------------------
+exec startxfce4

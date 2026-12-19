@@ -1,0 +1,8 @@
+# noVNC 浏览器入口
+# 访问 http://<host>:8080/vnc/  ->  容器内 127.0.0.1:6080
+handle_path /vnc/* {
+	reverse_proxy 127.0.0.1:6080 {
+		# noVNC 依赖 WebSocket 升级，Caddy 默认透传，这里显式声明便于阅读
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

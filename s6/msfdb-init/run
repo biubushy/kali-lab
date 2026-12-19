@@ -1,0 +1,8 @@
+#!/bin/sh
+# 一次性：等 postgres 就绪后初始化 Metasploit 数据库。
+set -eu
+for _ in $(seq 1 30); do
+  pg_isready -q && break
+  sleep 1
+done
+msfdb init || true

@@ -1,0 +1,13 @@
+# 内部 web 服务反代模板
+#
+# 复制本文件、改两处即可接入新服务：
+#   1. handle_path 的路径前缀
+#   2. reverse_proxy 的目标 127.0.0.1:端口
+#
+# handle_path 会把 /api/* 的前缀 /api 剥掉再转发，
+# 适合后端本身挂在根路径的服务。
+# 若后端也挂在同样前缀下，改用 handle 而不是 handle_path。
+#
+# handle_path /api/* {
+# 	reverse_proxy 127.0.0.1:8080
+# }

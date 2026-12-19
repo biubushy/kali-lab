@@ -1,0 +1,19 @@
+#!/bin/sh
+export HOME=/root
+mkdir -p "$HOME/.vnc"
+printf '%s' "${VNC_PASSWORD:-kali}" | vncpasswd -f > "$HOME/.vnc/passwd"
+chmod 600 "$HOME/.vnc/passwd"
+
+Xvnc "${VNC_DISPLAY:-:1}" \
+  -geometry "${VNC_RESOLUTION:-1920x1080}" \
+  -depth "${VNC_DEPTH:-24}" \
+  -localhost yes \
+  -rfbauth "$HOME/.vnc/passwd" >/dev/null 2>&1 &
+
+for _ in $(seq 1 60); do
+  [ -S /tmp/.X11-unix/X1 ] && break
+  sleep 0.5
+done
+
+DISPLAY="${VNC_DISPLAY:-:1}" /etc/X11/xstartup 2>&1 \
+  | s6-log -b n20 s1048576 /var/log/s6/xvnc

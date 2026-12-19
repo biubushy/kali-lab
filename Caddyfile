@@ -1,0 +1,52 @@
+# ============================================================================
+#  kali-lab 统一入口：Caddy 路径反向代理
+#
+#  设计约定
+#    - 所有内部 web 服务只监听 127.0.0.1 的某个端口，不直接对外暴露
+#    - 每个服务在 /etc/caddy/conf.d/ 下放一个 *.caddyfile 片段
+#    - 片段里用 handle_path /<前缀>/* 把路径前缀剥掉再转发
+#    - 新增服务 = 新增一个片段文件，不用改主 Caddyfile
+# ============================================================================
+
+{
+	# 容器内不需要对外签发证书，关掉自动 HTTPS 与 admin 端口
+	auto_https off
+	admin off
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 20MB
+			roll_keep 5
+			roll_keep_for 336h
+		}
+		format json
+	}
+
+	servers {
+		# 反代场景下保留真实客户端信息
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	# 健康检查端点，供 compose / 外部探针使用
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# 各服务的路径反代片段
+	import /etc/caddy/conf.d/*.caddyfile
+
+	# 未匹配到的路径给一个明确的落点，而不是 Caddy 默认的空 200
+	handle {
+		header X-Content-Type-Options nosniff
+		respond <<txt
+kali-lab caddy 入口已就绪
+
+已注册的路径反代见 /etc/caddy/conf.d/
+健康检查 /healthz
+txt
+	}
+}

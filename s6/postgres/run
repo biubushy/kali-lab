@@ -1,0 +1,4 @@
+#!/command/execlineb -P
+backtick -D 1 -i PGVER { sh -c { ls /etc/postgresql | head -n1 } }
+pipeline { s6-setuidgid postgres /usr/lib/postgresql/${PGVER}/bin/postgres -D /var/lib/postgresql/${PGVER}/main -c config_file=/etc/postgresql/${PGVER}/main/postgresql.conf }
+s6-log -b n20 s1048576 /var/log/s6/postgres
