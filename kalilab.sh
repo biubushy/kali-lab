@@ -41,6 +41,16 @@ compose() {
   docker compose -f "$ROOT/docker-compose.yml" "$@"
 }
 
+# 绑定挂载继承宿主目录属主；容器内默认用户 kali 是 uid 1000，
+# 目录若属 root 或其他 uid，kali 就写不进 /workspace。启动前强制对齐。
+ensure_workspace() {
+  mkdir -p "$ROOT/workspace"
+  if [ "$(stat -c %u "$ROOT/workspace")" != "1000" ]; then
+    sudo chown 1000:1000 "$ROOT/workspace"
+    log "workspace 属主已修正为 1000:1000（容器 kali 用户）"
+  fi
+}
+
 cmd_build() {
   local extra=()
   [ "${1:-}" = "--no-cache" ] && extra=(--no-cache)
@@ -105,7 +115,7 @@ cmd_status() {
   tail -n 15 "$BUILD_LOG" 2>/dev/null || echo "(空)"
 }
 
-cmd_up()    { log "up $*";    compose up -d "$@"; }
+cmd_up()    { ensure_workspace; log "up $*";    compose up -d "$@"; }
 cmd_down()  { log "down";     compose down; }
 cmd_restart() { log "restart"; compose restart; }
 

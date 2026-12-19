@@ -266,6 +266,7 @@ curl -s 'https://hub.docker.com/v2/repositories/kalilinux/kali-rolling/tags/amd6
 ## 已知注意点
 
 - 基座带 `policy-rc.d(exit 101)`，dpkg 不会自启服务；常驻服务全部由 s6-overlay 拉起。
+- `./workspace` 绑定挂载进容器 `/workspace`，属主必须是 uid 1000（容器内 `kali` 用户），否则 `kali` 写不进去。`kalilab.sh up` 会自动修正；手动 `docker compose up` 时请自查 `stat -c %u workspace`。
 - 容器内没有 systemd，别写 `systemctl`。
 - 容器内没有 systemd，别写 `systemctl`；常驻服务一律进 `s6/` 服务树。
 - 无线类工具（`aircrack-ng`、`reaver`、`wifite`）还需要宿主把无线网卡交给容器，
