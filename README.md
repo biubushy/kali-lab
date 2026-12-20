@@ -111,8 +111,9 @@ sshd 由 s6 的 `sshd` 服务管理，主机密钥由 oneshot `sshd-init` 生成
 
 | 服务 | 类型 | 作用 | 依赖 |
 | --- | --- | --- | --- |
-| `vnc-init` | oneshot | 写 VNC 口令、建日志目录 | — |
-| `xvnc` | longrun | TigerVNC / Xvnc | vnc-init |
+| `vnc-init` | longrun | 写 VNC 口令、建日志目录、把 DISPLAY/locale/输入法变量写入 `/run/s6/container_environment`，随后 `sleep infinity` 常驻 | — |
+| `xvnc` | longrun | TigerVNC / Xvnc（只拉 X server，不启动桌面） | vnc-init |
+| `xfce` | longrun | 调 `/etc/X11/xstartup` 启动 XFCE 会话（dbus-run-session 统一总线 + fcitx5） | xvnc |
 | `novnc` | longrun | noVNC WebSocket 代理 | xvnc |
 | `caddy` | longrun | 路径反代入口 | — |
 | `postgres` | longrun | Metasploit 数据库 | — |
@@ -248,8 +249,12 @@ CUDA 13 的 NVRTC 只接受 `compute_75+`，老卡（Maxwell/Pascal/Volta）需�
 - 切换中英文：默认 `Ctrl+Space`
 - 字体：`fonts-noto-cjk`、`fonts-wqy-microhei`、`fonts-wqy-zenhei` 已装
 
-想换中文界面，把 `LANG`/`LC_ALL` 改成 `zh_CN.UTF-8` 再进容器即可，
-两个 locale 都已在镜像里生成。
+想换英文界面，把 `LANG`/`LC_ALL` 改回 `en_US.UTF-8` 再进容器即可，
+两个 locale 都已在镜像里生成。默认已是 `zh_CN.UTF-8`：`/etc/locale.conf`、
+`/etc/environment`、`/etc/profile.d/zz-gui-env.sh` 与各 `.bashrc` 都已固化
+`DISPLAY=:1` + 中文 locale + fcitx5 变量，`docker exec` 进去即生效。
+会话内还预装了 `xdotool`、`wmctrl`、`scrot`、`xinput`、`ffmpeg`、
+`python3-pyautogui` 供 GUI 自动化与截屏/录制。
 
 ## 升级基座
 

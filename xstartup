@@ -1,12 +1,13 @@
 #!/bin/sh
 # ============================================================================
-#  TigerVNC 会话启动脚本：XFCE4 + fcitx5 中文输入法
-#  由 vncserver 在 Xvnc 起来后执行。
+#  XFCE4 会话启动：中文 locale + fcitx5 中文输入法 + 统一 D-Bus 会话总线
+#  由 s6 的 xfce 服务在 Xvnc 起来后执行。
 # ============================================================================
 
 # --- 会话环境 ---------------------------------------------------------------
-export LANG="${LANG:-en_US.UTF-8}"
-export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+export LANG=zh_CN.UTF-8
+export LC_ALL=zh_CN.UTF-8
+export DISPLAY="${VNC_DISPLAY:-:1}"
 export XDG_SESSION_TYPE=x11
 export XDG_CURRENT_DESKTOP=XFCE
 export DESKTOP=xfce
@@ -18,7 +19,14 @@ export XMODIFIERS=@im=fcitx
 export SDL_IM_MODULE=fcitx
 export GLFW_IM_MODULE=ibus
 
-# 让 fcitx5 读到"默认拼音"配置，避免首次启动弹向导
+# 用 dbus-run-session 重建本脚本：让 fcitx5 与 XFCE 会话共享同一条
+# D-Bus 会话总线（此前 dbus-launch --exit-with-session true 的总线随
+# true 一起退出，导致会话无总线可用）。
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  exec dbus-run-session -- "$0"
+fi
+
+# 预写"默认拼音"配置，避免首次启动弹向导
 mkdir -p "$HOME/.config/fcitx5/conf"
 if [ ! -f "$HOME/.config/fcitx5/profile" ]; then
   cat > "$HOME/.config/fcitx5/profile" <<'EOF'
@@ -40,9 +48,6 @@ Layout=
 EOF
 fi
 
-# --- 后台服务 ---------------------------------------------------------------
-dbus-launch --exit-with-session true >/dev/null 2>&1 &
-fcitx5 -d --replace >/dev/null 2>&1 &
-
 # --- 桌面会话 ---------------------------------------------------------------
+fcitx5 -d --replace >/dev/null 2>&1 &
 exec startxfce4

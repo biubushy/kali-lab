@@ -1,6 +1,18 @@
 #!/bin/sh
-# 一次性：准备 VNC 口令与日志目录。xvnc 依赖它。
+# 常驻：准备 VNC 口令，并把 GUI/输入法环境变量写进
+# /run/s6/container_environment（s6-overlay 会注入所有服务）。
 set -eu
+export HOME=/root
 mkdir -p "$HOME/.vnc" /var/log/s6
 printf '%s' "${VNC_PASSWORD:-kali}" | vncpasswd -f > "$HOME/.vnc/passwd"
 chmod 600 "$HOME/.vnc/passwd"
+
+printf '%s' "${VNC_DISPLAY:-:1}" > /run/s6/container_environment/DISPLAY
+printf '%s' 'zh_CN.UTF-8'        > /run/s6/container_environment/LANG
+printf '%s' 'zh_CN.UTF-8'        > /run/s6/container_environment/LC_ALL
+printf '%s' '@im=fcitx'          > /run/s6/container_environment/XMODIFIERS
+printf '%s' 'fcitx'              > /run/s6/container_environment/GTK_IM_MODULE
+printf '%s' 'fcitx'              > /run/s6/container_environment/QT_IM_MODULE
+printf '%s' 'fcitx'              > /run/s6/container_environment/SDL_IM_MODULE
+
+exec sleep infinity

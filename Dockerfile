@@ -22,8 +22,8 @@ LABEL org.opencontainers.image.title="kalilab" \
 
 ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/root \
-    LANG=en_US.UTF-8 \
-    LC_ALL=en_US.UTF-8 \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
     TZ=Asia/Shanghai \
     TERM=xterm-256color
 
@@ -234,6 +234,17 @@ RUN printf '%s\n' \
  && chmod 644 /etc/profile.d/99-cuda.sh
 
 # ---------------------------------------------------------------------------
+# 6d. GUI 自动化 / 截屏 / 输入工具
+#     xdotool/wmctrl/scrot/xinput 供会话内自动化与截屏；
+#     ffmpeg + python3-pyautogui 供录制与 Python GUI 自动化。
+# ---------------------------------------------------------------------------
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      xdotool wmctrl scrot xinput ffmpeg python3-pyautogui \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/*
+
+# ---------------------------------------------------------------------------
 # 7. 入口脚本与 VNC 会话启动脚本
 # ---------------------------------------------------------------------------
 COPY xstartup  /etc/X11/xstartup
@@ -267,6 +278,41 @@ RUN set -eu \
       'KbdInteractiveAuthentication no' \
       'UsePAM yes' \
       > /etc/ssh/sshd_config.d/50-kali-lab.conf
+
+# ---------------------------------------------------------------------------
+# 8b. 中文 locale 与 GUI/输入法环境变量固化
+#     - /etc/locale.conf + /etc/default/locale：系统级 zh_CN.UTF-8
+#     - /etc/environment + /etc/profile.d/zz-gui-env.sh：DISPLAY/输入法变量，
+#       经 BASH_ENV 与各 .bashrc 加载，docker exec 进去也生效
+#     - user-dirs.locale 预写 zh_CN，跳过 xdg-user-dirs 首次弹窗
+# ---------------------------------------------------------------------------
+RUN set -eu \
+ && printf '%s\n' 'LANG=zh_CN.UTF-8' 'LC_ALL=zh_CN.UTF-8' > /etc/locale.conf \
+ && cat >> /etc/environment <<'EOF'
+DISPLAY=:1
+LANG=zh_CN.UTF-8
+LC_ALL=zh_CN.UTF-8
+XMODIFIERS=@im=fcitx
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+SDL_IM_MODULE=fcitx
+BASH_ENV=/etc/profile.d/zz-gui-env.sh
+EOF \
+ && printf '%s\n' \
+      'export DISPLAY=:1' \
+      'export LANG=zh_CN.UTF-8' \
+      'export LC_ALL=zh_CN.UTF-8' \
+      'export XMODIFIERS=@im=fcitx' \
+      'export GTK_IM_MODULE=fcitx' \
+      'export QT_IM_MODULE=fcitx' \
+      'export SDL_IM_MODULE=fcitx' \
+      > /etc/profile.d/zz-gui-env.sh \
+ && chmod 644 /etc/profile.d/zz-gui-env.sh \
+ && for rc in /etc/bash.bashrc /root/.bashrc /home/kali/.bashrc /etc/skel/.bashrc; do \
+      printf '%s\n' '[ -f /etc/profile.d/zz-gui-env.sh ] && . /etc/profile.d/zz-gui-env.sh' >> "$rc"; \
+    done \
+ && mkdir -p /root/.config \
+ && printf 'zh_CN' > /root/.config/user-dirs.locale
 
 # ---------------------------------------------------------------------------
 # 9. 字库解压与文件索引
