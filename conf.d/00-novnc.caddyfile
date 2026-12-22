@@ -1,3 +1,4 @@
+redir /vnc /vnc/ 301
 # noVNC 浏览器入口
 # 访问 http://<host>:8080/vnc/  ->  容器内 127.0.0.1:6080
 handle_path /vnc/* {
